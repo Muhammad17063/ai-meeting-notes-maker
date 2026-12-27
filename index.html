@@ -1,0 +1,1052 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>AI Meeting Notes Maker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#edf1f4; --bg-soft:#e3eaef; --surface:#ffffff; --surface-2:#f5f8fa;
+    --ink:#13222f; --muted:#5b6d7c; --faint:#8496a5;
+    --line:#d8e1e8; --line-strong:#c2d0db;
+    --navy:#16324f; --navy-ink:#ffffff;
+    --accent:#0e7c6b; --accent-strong:#0a6355; --accent-soft:#e0f2ee;
+    --amber:#b45309; --amber-soft:#fdf0dd;
+    --red:#b3261e; --red-soft:#fbe7e5;
+    --blue:#1d5fae; --blue-soft:#e3eef9;
+    --shadow:0 1px 2px rgba(19,34,47,.05),0 10px 30px -18px rgba(19,34,47,.28);
+    --radius:16px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0c1218; --bg-soft:#101922; --surface:#141e28; --surface-2:#18242f;
+      --ink:#e8eff5; --muted:#a3b4c2; --faint:#7c8fa0;
+      --line:#243442; --line-strong:#31475c;
+      --navy:#0f2438; --navy-ink:#eaf2f9;
+      --accent:#2fbd9f; --accent-strong:#4fd3b6; --accent-soft:#12332c;
+      --amber:#f0b269; --amber-soft:#3a2a14;
+      --red:#f2938c; --red-soft:#3d1d1a;
+      --blue:#8dbdea; --blue-soft:#173049;
+      --shadow:0 1px 2px rgba(0,0,0,.4),0 14px 34px -20px rgba(0,0,0,.7);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-size:16px; line-height:1.55; -webkit-font-smoothing:antialiased;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,input,textarea,select{font:inherit;color:inherit}
+  button{cursor:pointer}
+  :focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+  .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+
+  /* ---------- Top bar ---------- */
+  .topbar{background:var(--navy);color:var(--navy-ink)}
+  .topbar-in{display:flex;align-items:center;gap:14px;padding:14px 0;flex-wrap:wrap}
+  .logo{width:42px;height:42px;border-radius:11px;background:var(--accent);display:grid;place-items:center;flex:none}
+  .logo svg{width:24px;height:24px;stroke:#fff}
+  .brand h1{font-size:19px;line-height:1.2;margin:0;font-weight:800;letter-spacing:-.01em}
+  .brand p{margin:1px 0 0;font-size:13px;opacity:.82;font-weight:600}
+  .topbar .spacer{flex:1}
+  .top-chip{display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(255,255,255,.35);
+    border-radius:999px;padding:7px 13px;font-size:13px;font-weight:700;min-height:36px}
+  .top-chip .dot{width:8px;height:8px;border-radius:50%;background:#3ddc97;flex:none}
+
+  /* ---------- Hero ---------- */
+  .hero{padding:30px 0 6px;display:grid;grid-template-columns:1.25fr .75fr;gap:28px;align-items:end}
+  .hero h2{font-size:clamp(28px,4.2vw,42px);line-height:1.12;letter-spacing:-.025em;margin:0 0 10px;font-weight:800}
+  .hero h2 .hl{color:var(--accent-strong)}
+  .hero p.lead{margin:0;color:var(--muted);font-size:17px;max-width:56ch;font-weight:500}
+  .hero-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .hstat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:13px 14px;box-shadow:var(--shadow)}
+  .hstat b{display:block;font-size:22px;line-height:1.1;font-weight:800;letter-spacing:-.02em}
+  .hstat span{font-size:12.5px;color:var(--muted);font-weight:700}
+  .hstat b em{font-style:normal;color:var(--accent-strong)}
+
+  /* ---------- Workspace ---------- */
+  .workspace{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px;padding:22px 0 8px;align-items:start}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+  .panel-head{display:flex;align-items:center;gap:10px;padding:16px 20px 0;flex-wrap:wrap}
+  .panel-head h3{margin:0;font-size:16px;font-weight:800;letter-spacing:-.01em}
+  .step-num{width:26px;height:26px;border-radius:50%;background:var(--navy);color:var(--navy-ink);
+    display:grid;place-items:center;font-size:13px;font-weight:800;flex:none}
+  .panel-sub{padding:4px 20px 0;margin:0;color:var(--muted);font-size:13.5px;font-weight:500}
+  .panel-body{padding:16px 20px 20px}
+  .input-panel{position:sticky;top:16px}
+
+  .field-row{display:grid;grid-template-columns:1fr 168px;gap:10px;margin-bottom:12px}
+  label.flabel{display:block;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+  input[type="text"],input[type="date"]{
+    width:100%;min-height:44px;border:1px solid var(--line-strong);border-radius:10px;
+    background:var(--surface-2);padding:9px 12px;font-weight:600;font-size:15px}
+  input[type="text"]:focus,input[type="date"]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(--accent-soft)}
+
+  .samples{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .samples .slabel{width:100%;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .chip-btn{min-height:38px;border:1px solid var(--line-strong);background:var(--surface-2);
+    border-radius:999px;padding:7px 14px;font-size:13.5px;font-weight:700;display:inline-flex;align-items:center;gap:7px}
+  .chip-btn:hover{border-color:var(--accent);color:var(--accent-strong)}
+  .chip-btn.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-strong)}
+  .chip-btn svg{width:15px;height:15px;stroke:currentColor;flex:none}
+
+  textarea#transcript{
+    width:100%;min-height:340px;resize:vertical;border:1px solid var(--line-strong);border-radius:12px;
+    background:var(--surface-2);padding:14px 15px;font-size:14.5px;line-height:1.65;font-weight:500}
+  textarea#transcript:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(--accent-soft)}
+  textarea#transcript::placeholder{color:var(--faint)}
+  .meta-row{display:flex;gap:14px;flex-wrap:wrap;margin-top:9px;font-family:"IBM Plex Mono",monospace;
+    font-size:12px;color:var(--muted);font-weight:500}
+  .meta-row b{color:var(--ink);font-weight:600}
+  .speakers{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .speaker-chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface-2);
+    border:1px solid var(--line);border-radius:999px;padding:4px 10px 4px 4px;font-size:12.5px;font-weight:700}
+  .avatar{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:#fff;
+    font-size:10.5px;font-weight:800;flex:none;letter-spacing:.02em}
+
+  .options-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
+  .options-row .olabel{font-size:13px;font-weight:800;color:var(--muted)}
+  .segmented{display:inline-flex;background:var(--surface-2);border:1px solid var(--line-strong);border-radius:10px;padding:3px;gap:2px}
+  .segmented button{border:0;background:transparent;border-radius:8px;min-height:36px;padding:6px 14px;
+    font-size:13.5px;font-weight:700;color:var(--muted)}
+  .segmented button.active{background:var(--surface);color:var(--ink);box-shadow:0 1px 4px rgba(19,34,47,.16)}
+
+  .actions-row{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+  .btn-primary{flex:1;min-height:52px;border:0;border-radius:12px;background:var(--accent);color:#fff;
+    font-size:16px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:9px;
+    box-shadow:0 10px 22px -12px var(--accent)}
+  .btn-primary:hover{background:var(--accent-strong)}
+  .btn-primary svg{width:19px;height:19px;stroke:#fff}
+  .btn-primary:disabled{opacity:.65;cursor:wait}
+  .btn-ghost{min-height:52px;border:1px solid var(--line-strong);background:var(--surface);
+    border-radius:12px;padding:0 18px;font-weight:700;font-size:14.5px}
+  .btn-ghost:hover{border-color:var(--red);color:var(--red)}
+  .error-msg{display:none;margin-top:12px;background:var(--red-soft);color:var(--red);
+    border-radius:10px;padding:10px 13px;font-size:13.5px;font-weight:700}
+  .error-msg.show{display:block}
+  .privacy-note{margin:14px 0 0;font-size:12.5px;color:var(--faint);font-weight:600;display:flex;gap:7px;align-items:flex-start}
+  .privacy-note svg{width:15px;height:15px;stroke:currentColor;flex:none;margin-top:2px}
+
+  /* ---------- Output ---------- */
+  .output-tools{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+  .tool-btn{min-height:40px;border:1px solid var(--line-strong);background:var(--surface);
+    border-radius:10px;padding:7px 14px;font-size:13.5px;font-weight:700;display:inline-flex;align-items:center;gap:7px}
+  .tool-btn:hover{border-color:var(--accent);color:var(--accent-strong)}
+  .tool-btn svg{width:15px;height:15px;stroke:currentColor}
+  .tool-btn:disabled{opacity:.45;cursor:not-allowed}
+  .tool-btn.copied{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-strong)}
+
+  .notes-title{padding:14px 20px 0}
+  .notes-title h4{margin:0;font-size:21px;font-weight:800;letter-spacing:-.015em}
+  .notes-title p{margin:3px 0 0;color:var(--muted);font-size:13.5px;font-weight:600}
+  .topic-tags{display:flex;gap:6px;flex-wrap:wrap;padding:12px 20px 0}
+  .tag{background:var(--blue-soft);color:var(--blue);border-radius:999px;padding:4px 11px;
+    font-size:12px;font-weight:800;letter-spacing:.02em}
+
+  .insight-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:16px 20px 2px}
+  .insight{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:11px 13px}
+  .insight b{display:block;font-size:19px;font-weight:800;line-height:1.15}
+  .insight span{font-size:11.5px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+  .coverage{grid-column:1/-1;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:11px 13px}
+  .coverage .cov-top{display:flex;justify-content:space-between;gap:10px;font-size:13px;font-weight:700;flex-wrap:wrap}
+  .coverage .cov-top span{color:var(--muted)}
+  .cov-bar{height:8px;border-radius:99px;background:var(--line);margin-top:8px;overflow:hidden}
+  .cov-fill{height:100%;border-radius:99px;background:var(--accent);transition:width .7s ease}
+
+  .section{padding:18px 20px 2px}
+  .section:last-child{padding-bottom:20px}
+  .section-head{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+  .section-head .sicon{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none}
+  .section-head .sicon svg{width:16px;height:16px}
+  .sicon.teal{background:var(--accent-soft)} .sicon.teal svg{stroke:var(--accent-strong)}
+  .sicon.navy{background:var(--blue-soft)} .sicon.navy svg{stroke:var(--blue)}
+  .sicon.amber{background:var(--amber-soft)} .sicon.amber svg{stroke:var(--amber)}
+  .section-head h5{margin:0;font-size:15px;font-weight:800;letter-spacing:-.005em}
+  .section-head .count{margin-left:auto;font-family:"IBM Plex Mono",monospace;font-size:12px;
+    color:var(--muted);font-weight:600;background:var(--surface-2);border:1px solid var(--line);
+    border-radius:999px;padding:2px 9px}
+  .summary-text{margin:0;font-size:15.5px;line-height:1.7;font-weight:500}
+  .glance{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:7px}
+  .glance li{display:flex;gap:9px;font-size:14.5px;font-weight:600;align-items:flex-start}
+  .glance li svg{width:16px;height:16px;stroke:var(--accent-strong);flex:none;margin-top:4px}
+
+  .decision-list{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+  .decision-list li{display:flex;gap:11px;background:var(--accent-soft);border-radius:11px;
+    padding:11px 14px;font-size:14.5px;font-weight:650;align-items:flex-start}
+  .decision-list .dnum{width:23px;height:23px;border-radius:50%;background:var(--accent);color:#fff;
+    display:grid;place-items:center;font-size:12px;font-weight:800;flex:none;margin-top:1px}
+  .empty-note{color:var(--muted);font-size:14px;font-weight:600;background:var(--surface-2);
+    border:1px dashed var(--line-strong);border-radius:11px;padding:12px 14px;margin:0}
+
+  .action-table{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .action-head,.action-row{display:grid;grid-template-columns:minmax(0,1fr) 128px 118px 86px;gap:12px;align-items:center}
+  .action-head{background:var(--surface-2);padding:9px 14px;font-size:11.5px;font-weight:800;
+    text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .action-row{padding:12px 14px;border-top:1px solid var(--line);font-size:14.5px}
+  .action-row:first-of-type{border-top:0}
+  .action-task{font-weight:650;display:flex;gap:10px;align-items:flex-start;min-width:0}
+  .action-task .anum{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--faint);
+    font-weight:600;margin-top:3px;flex:none}
+  .owner-cell{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13.5px;min-width:0}
+  .owner-cell .avatar{width:26px;height:26px;font-size:11px}
+  .deadline-cell{font-weight:700;font-size:13.5px;display:flex;align-items:center;gap:6px}
+  .deadline-cell svg{width:14px;height:14px;stroke:var(--muted);flex:none}
+  .deadline-cell.none{color:var(--faint);font-weight:600}
+  .prio{justify-self:start;font-size:11.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;
+    border-radius:999px;padding:4px 10px}
+  .prio.high{background:var(--red-soft);color:var(--red)}
+  .prio.medium{background:var(--amber-soft);color:var(--amber)}
+  .prio.low{background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+
+  .plain-list{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+  .plain-list li{display:flex;gap:10px;font-size:14.5px;font-weight:550;align-items:flex-start}
+  .plain-list li::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--line-strong);
+    flex:none;margin-top:9px}
+  .risk-list li::before{background:var(--amber)}
+  .next-meeting{display:flex;gap:11px;align-items:flex-start;background:var(--blue-soft);
+    border-radius:11px;padding:12px 14px;font-size:14.5px;font-weight:650}
+  .next-meeting svg{width:18px;height:18px;stroke:var(--blue);flex:none;margin-top:2px}
+
+  .empty-state{padding:44px 28px 50px;text-align:center}
+  .empty-state .eicon{width:64px;height:64px;border-radius:18px;background:var(--surface-2);
+    border:1px solid var(--line);display:grid;place-items:center;margin:0 auto 16px}
+  .empty-state .eicon svg{width:30px;height:30px;stroke:var(--accent-strong)}
+  .empty-state h4{margin:0 0 6px;font-size:18px;font-weight:800}
+  .empty-state p{margin:0 auto;color:var(--muted);font-weight:550;max-width:42ch;font-size:14.5px}
+
+  .processing{padding:40px 28px 46px}
+  .processing h4{margin:0 0 18px;font-size:17px;font-weight:800;text-align:center}
+  .proc-steps{max-width:340px;margin:0 auto;display:grid;gap:13px}
+  .proc-step{display:flex;align-items:center;gap:12px;font-weight:700;font-size:14.5px;color:var(--faint)}
+  .proc-step .pdot{width:26px;height:26px;border-radius:50%;border:2px solid var(--line-strong);
+    display:grid;place-items:center;flex:none}
+  .proc-step .pdot svg{width:13px;height:13px;stroke:#fff;opacity:0}
+  .proc-step.doing{color:var(--ink)}
+  .proc-step.doing .pdot{border-color:var(--accent);border-top-color:transparent;animation:spin .7s linear infinite}
+  .proc-step.done{color:var(--muted)}
+  .proc-step.done .pdot{background:var(--accent);border-color:var(--accent);animation:none}
+  .proc-step.done .pdot svg{opacity:1}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion: reduce){
+    .proc-step.doing .pdot{animation:none}
+    .cov-fill{transition:none}
+    html{scroll-behavior:auto}
+  }
+
+  /* ---------- How it works + footer ---------- */
+  .how{margin:26px 0 0;background:var(--navy);color:var(--navy-ink);border-radius:var(--radius);
+    padding:24px 26px;display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:26px;align-items:start}
+  .how h3{margin:0;font-size:19px;font-weight:800;line-height:1.3;max-width:16ch}
+  .how-step .hs-num{font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:600;
+    color:#3ddc97;letter-spacing:.08em}
+  .how-step h4{margin:5px 0 4px;font-size:15.5px;font-weight:800}
+  .how-step p{margin:0;font-size:13.5px;opacity:.82;font-weight:500;line-height:1.55}
+  footer{padding:24px 0 34px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;
+    color:var(--muted);font-size:13.5px;font-weight:600}
+  footer .fbrand{color:var(--ink);font-weight:800}
+  footer .spacer{flex:1}
+
+  .toast{position:fixed;left:50%;bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translate(-50%,80px);background:var(--navy);color:var(--navy-ink);border-radius:12px;
+    padding:12px 18px;font-weight:700;font-size:14.5px;box-shadow:0 16px 40px -14px rgba(0,0,0,.45);
+    transition:transform .35s ease;z-index:50;display:flex;gap:9px;align-items:center;max-width:calc(100vw - 32px)}
+  .toast.show{transform:translate(-50%,0)}
+  .toast svg{width:17px;height:17px;stroke:#3ddc97;flex:none}
+
+  @media (max-width:980px){
+    .hero{grid-template-columns:1fr;gap:18px}
+    .workspace{grid-template-columns:1fr}
+    .input-panel{position:static}
+    .how{grid-template-columns:1fr 1fr}
+    .how h3{grid-column:1/-1;max-width:none}
+    textarea#transcript{min-height:260px}
+  }
+  @media (max-width:620px){
+    .wrap{padding:0 14px}
+    .hero{padding-top:22px}
+    .hero-stats{grid-template-columns:repeat(3,1fr);gap:8px}
+    .hstat{padding:10px 11px}.hstat b{font-size:18px}
+    .field-row{grid-template-columns:1fr}
+    .insight-strip{grid-template-columns:repeat(2,1fr)}
+    .action-head{display:none}
+    .action-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"task prio" "owner deadline";row-gap:8px}
+    .action-task{grid-area:task}.owner-cell{grid-area:owner}
+    .deadline-cell{grid-area:deadline;justify-self:end}.prio{grid-area:prio;justify-self:end}
+    .how{grid-template-columns:1fr;gap:18px;padding:22px}
+    .output-tools{margin-left:0;width:100%}
+    .tool-btn{flex:1;justify-content:center}
+    .panel-body{padding:14px 16px 18px}
+    .section,.notes-title,.topic-tags,.insight-strip{padding-left:16px;padding-right:16px}
+    .panel-head,.panel-sub{padding-left:16px;padding-right:16px}
+  }
+  @media print{
+    .topbar,.hero,.input-panel,.how,footer,.output-tools,.toast{display:none !important}
+    body{background:#fff}
+    .workspace{display:block;padding:0}
+    .panel{box-shadow:none;border:0}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></svg>
+    </div>
+    <div class="brand">
+      <h1>AI Meeting Notes Maker</h1>
+      <p>by Muhammad Zahid Iqbal</p>
+    </div>
+    <div class="spacer"></div>
+    <span class="top-chip"><span class="dot"></span>Works in your browser</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <h2>Turn messy meetings into <span class="hl">clear next steps.</span></h2>
+      <p class="lead">Paste any meeting transcript and get a clean summary, the key decisions, and action items with owners and deadlines, ready to share with your team in seconds.</p>
+    </div>
+    <div class="hero-stats" aria-label="What you get">
+      <div class="hstat"><b>1<em> paste</em></b><span>Any transcript format</span></div>
+      <div class="hstat"><b>3<em> sections</em></b><span>Summary, decisions, actions</span></div>
+      <div class="hstat"><b>0<em> signup</em></b><span>Free, private, instant</span></div>
+    </div>
+  </section>
+
+  <div class="workspace">
+    <!-- ============ INPUT ============ -->
+    <section class="panel input-panel" aria-label="Meeting transcript input">
+      <div class="panel-head">
+        <span class="step-num">1</span>
+        <h3>Your meeting transcript</h3>
+      </div>
+      <p class="panel-sub">Paste notes or a transcript from Zoom, Teams, Google Meet, or your own notebook. Speaker names like "Sarah:" help assign owners.</p>
+      <div class="panel-body">
+        <div class="field-row">
+          <div>
+            <label class="flabel" for="meetingTitle">Meeting title</label>
+            <input type="text" id="meetingTitle" value="Q1 Product Launch Planning" autocomplete="off">
+          </div>
+          <div>
+            <label class="flabel" for="meetingDate">Date</label>
+            <input type="date" id="meetingDate">
+          </div>
+        </div>
+
+        <div class="samples" role="group" aria-label="Sample meetings">
+          <span class="slabel">Try a sample meeting</span>
+          <button type="button" class="chip-btn active" data-sample="launch">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>
+            Product Launch</button>
+          <button type="button" class="chip-btn" data-sample="client">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            Client Review</button>
+          <button type="button" class="chip-btn" data-sample="sprint">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            Sprint Planning</button>
+        </div>
+
+        <label class="flabel" for="transcript">Transcript</label>
+        <textarea id="transcript" spellcheck="false" placeholder="Sarah: Thanks everyone for joining. Today we need to decide the launch date...&#10;&#10;James: I will finish the payment integration by Friday."></textarea>
+        <div class="meta-row">
+          <span><b id="wordCount">0</b> words</span>
+          <span><b id="speakerCount">0</b> speakers</span>
+          <span>about <b id="readTime">0 min</b> to read</span>
+        </div>
+        <div class="speakers" id="speakerChips" aria-label="Detected speakers"></div>
+
+        <div class="options-row">
+          <span class="olabel" id="lengthLabel">Summary length</span>
+          <div class="segmented" role="group" aria-labelledby="lengthLabel">
+            <button type="button" data-length="brief">Brief</button>
+            <button type="button" data-length="standard" class="active">Standard</button>
+            <button type="button" data-length="detailed">Detailed</button>
+          </div>
+        </div>
+
+        <div class="actions-row">
+          <button type="button" class="btn-primary" id="generateBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>
+            Generate Notes</button>
+          <button type="button" class="btn-ghost" id="clearBtn">Clear</button>
+        </div>
+        <p class="error-msg" id="errorMsg" role="alert"></p>
+        <p class="privacy-note">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          Your transcript never leaves this page. Everything is processed locally in your browser.
+        </p>
+      </div>
+    </section>
+
+    <!-- ============ OUTPUT ============ -->
+    <section class="panel" aria-label="Generated meeting notes" id="outputPanel">
+      <div class="panel-head">
+        <span class="step-num">2</span>
+        <h3>Your meeting notes</h3>
+        <div class="output-tools">
+          <button type="button" class="tool-btn" id="copyBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+            <span>Copy notes</span></button>
+          <button type="button" class="tool-btn" id="downloadBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+            <span>Download .md</span></button>
+        </div>
+      </div>
+      <div id="outputBody"></div>
+    </section>
+  </div>
+
+  <section class="how" aria-label="How it works">
+    <h3>From conversation to accountability</h3>
+    <div class="how-step">
+      <span class="hs-num">STEP 01</span>
+      <h4>Paste the transcript</h4>
+      <p>Drop in raw notes or a call transcript. Speaker labels help the tool assign each task to the right person.</p>
+    </div>
+    <div class="how-step">
+      <span class="hs-num">STEP 02</span>
+      <h4>Generate structured notes</h4>
+      <p>The summary, key decisions, discussion highlights, open questions, and action items are extracted for you.</p>
+    </div>
+    <div class="how-step">
+      <span class="hs-num">STEP 03</span>
+      <h4>Copy, download, share</h4>
+      <p>Send clean Markdown notes to your team by email, Slack, or Notion so nothing agreed in the meeting gets lost.</p>
+    </div>
+  </section>
+
+  <footer>
+    <span><span class="fbrand">AI Meeting Notes Maker</span> · Built by Muhammad Zahid Iqbal</span>
+    <span class="spacer"></span>
+    <span>BS Computer Science · Artificial Intelligence</span>
+  </footer>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+  <span id="toastText">Copied</span>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- Sample meetings ---------------- */
+  var SAMPLES = {
+    launch: {
+      title: "Q1 Product Launch Planning",
+      text: [
+        "Sarah Chen: Thanks everyone for joining. The goal today is to lock the launch plan for our new project management app and make sure every team is aligned on the timeline and budget.",
+        "James Wright: Engineering is in good shape. The core dashboard and task boards are complete, and the payment integration is the last major piece. I will finish the payment integration by Friday.",
+        "Priya Nair: Marketing research shows strong demand from small teams. Our competitor analysis suggests a price of 29 dollars per month keeps us competitive while protecting margins.",
+        "Sarah Chen: We have decided to launch on March 15. That gives us two full weeks for final testing and the marketing campaign.",
+        "David Kim: The new onboarding flow tested very well with users. Task completion improved by 40 percent compared with the old design.",
+        "Sarah Chen: The team approved the new onboarding flow, so design can lock it in. David will deliver the final landing page designs by Thursday.",
+        "Emily Ross: Customer success is preparing the help center. We need at least 20 support articles ready before launch day to handle the expected ticket volume.",
+        "Priya Nair: I will prepare the launch campaign by next Tuesday, including the product hunt post, email sequence, and social media calendar.",
+        "James Wright: One concern is server load on launch day. If signups spike, response times could suffer, so we should run a load test this week.",
+        "Sarah Chen: Agreed. James, please run the load test by Wednesday and share the results with the whole team. This is urgent because it affects the launch date.",
+        "Emily Ross: I will draft the customer announcement email by Monday and send it to Sarah for review.",
+        "Sarah Chen: We agreed to keep pricing at 29 dollars per month for the first year, with a 20 percent discount for annual plans.",
+        "Priya Nair: What about the app store approval timeline? That could delay the mobile release if review takes longer than expected.",
+        "David Kim: I will submit the mobile app for review by tomorrow so we have buffer time before March 15.",
+        "Sarah Chen: I will confirm the final marketing budget by tomorrow and update the shared tracker. Our next meeting is on Monday at 10 AM to review launch readiness."
+      ].join("\n\n")
+    },
+    client: {
+      title: "Client Review: Website Redesign",
+      text: [
+        "Anna Becker: Thank you for the update. The new homepage design looks clean, and our leadership team liked the direction. The main question is whether we can still hit the April deadline.",
+        "Tom Alvarez: Development is about 70 percent complete. The product pages and checkout flow are done, and we are now building the customer account area.",
+        "Anna Becker: We have decided to keep the current brand colors. The board approved the design direction last week, so no major changes are needed.",
+        "Maria Santos: Content is the biggest risk right now. We still need final copy for 12 pages, and the photography shoot has not been scheduled yet.",
+        "Tom Alvarez: Maria will send the content checklist to Anna by Thursday so both sides know exactly what is missing.",
+        "Anna Becker: I will confirm the photography dates by Friday. Our marketing team needs one week of notice before the shoot.",
+        "Maria Santos: The client agreed to add a live chat widget to the support page. It should reduce response time for common customer questions.",
+        "Tom Alvarez: I will integrate the live chat widget by next Wednesday and test it on mobile devices.",
+        "Anna Becker: One concern is page speed. The current site loads slowly on mobile, and we cannot afford to lose customers during checkout.",
+        "Tom Alvarez: We agreed to compress all images and remove the old tracking scripts. I will run a performance audit by Monday, this is a high priority.",
+        "Maria Santos: I will draft the launch announcement for social media by next Tuesday.",
+        "Anna Becker: Perfect. Our next meeting is on Friday at 2 PM to review the final content and confirm the launch date."
+      ].join("\n\n")
+    },
+    sprint: {
+      title: "Sprint Planning: Mobile App Team",
+      text: [
+        "Liam O'Connor: Welcome to sprint planning. Last sprint we completed 34 story points, and the main goal this sprint is to ship the offline mode feature.",
+        "Sofia Rossi: Offline mode is technically ready. The sync engine passed all tests, but we still need to handle conflict resolution when two devices edit the same note.",
+        "Liam O'Connor: We have decided to ship offline mode behind a feature flag first. That lets us test with 10 percent of users before the full release.",
+        "Ken Watanabe: The crash rate dropped to 0.4 percent after the last update. Android performance is now equal to iOS, which is great news for user retention.",
+        "Sofia Rossi: I will finish the conflict resolution logic by Wednesday and add unit tests for the sync engine.",
+        "Ken Watanabe: I will prepare the beta release build by Thursday and send it to the testing group.",
+        "Liam O'Connor: We agreed to freeze new features after Friday so the team can focus on stability and bug fixes before release.",
+        "Sofia Rossi: One risk is the database migration. If it fails on older devices, users could lose local data, so we need a rollback plan.",
+        "Ken Watanabe: Ken will write the rollback plan by Tuesday. Actually, I will write it myself and share it in the team channel.",
+        "Liam O'Connor: Liam will update the sprint board by end of day today and assign the remaining bug tickets. This is urgent for tomorrow's standup.",
+        "Sofia Rossi: What about the push notification delay reported by beta users? That issue is still open and affecting engagement.",
+        "Ken Watanabe: I will investigate the push notification delay by Friday and report back with a fix estimate.",
+        "Liam O'Connor: Great. Our next meeting is tomorrow at 9 AM for the daily standup."
+      ].join("\n\n")
+    }
+  };
+
+  /* ---------------- Elements ---------------- */
+  function $(id){ return document.getElementById(id); }
+  var transcriptEl = $("transcript"), titleEl = $("meetingTitle"), dateEl = $("meetingDate");
+  var outputBody = $("outputBody"), errorMsg = $("errorMsg");
+  var copyBtn = $("copyBtn"), downloadBtn = $("downloadBtn"), generateBtn = $("generateBtn");
+  var summaryLength = "standard";
+  var currentNotes = null;
+  var toastTimer = null;
+
+  var AVATAR_COLORS = ["#0e7c6b","#1d5fae","#b45309","#7c3aed","#b3261e","#0f766e","#9d2c6e","#37506b"];
+  function colorFor(name){
+    var h = 0;
+    for (var i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+    return AVATAR_COLORS[h % AVATAR_COLORS.length];
+  }
+  function initials(name){
+    var parts = name.trim().split(/\s+/);
+    if (parts.length === 1) return parts[0].slice(0,2).toUpperCase();
+    return (parts[0][0] + parts[parts.length-1][0]).toUpperCase();
+  }
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function capitalize(s){ return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+
+  /* ---------------- Parsing ---------------- */
+  var SPEAKER_RE = /^([A-Z][A-Za-zÀ-ÿ.'-]*(?:\s+[A-Z][A-Za-zÀ-ÿ.'-]*){0,3})\s*:\s*(.+)$/;
+  var STOP_SPEAKERS = {note:1,action:1,decision:1,summary:1,agenda:1,time:1,date:1,attendees:1,participants:1};
+
+  function parseTranscript(text){
+    var lines = text.split(/\n+/).map(function(l){ return l.trim(); }).filter(Boolean);
+    var turns = [], speakers = [], seen = {};
+    lines.forEach(function(line){
+      var m = line.match(SPEAKER_RE);
+      if (m && !STOP_SPEAKERS[m[1].toLowerCase()] && m[1].length <= 34){
+        turns.push({speaker: m[1].trim(), text: m[2].trim()});
+        if (!seen[m[1].trim()]){ seen[m[1].trim()] = 1; speakers.push(m[1].trim()); }
+      } else {
+        turns.push({speaker: null, text: line});
+      }
+    });
+    var sentences = [];
+    turns.forEach(function(turn){
+      var parts = turn.text.match(/[^.!?]+[.!?]+["']?|[^.!?]+$/g) || [];
+      parts.forEach(function(p){
+        var s = p.trim();
+        if (s.length >= 12) sentences.push({text: s, speaker: turn.speaker});
+      });
+    });
+    return {turns: turns, speakers: speakers, sentences: sentences};
+  }
+
+  var TOPIC_WORDS = {
+    "Launch": ["launch","release","ship","go live"],
+    "Budget": ["budget","cost","price","pricing","revenue","margin"],
+    "Marketing": ["marketing","campaign","social media","brand","announcement"],
+    "Customers": ["customer","client","user","support","retention"],
+    "Engineering": ["engineering","integration","api","server","database","bug","testing","performance"],
+    "Design": ["design","onboarding","landing page","homepage","ux"],
+    "Timeline": ["deadline","timeline","schedule","sprint","milestone"],
+    "Growth": ["growth","signup","conversion","demand","market","sales"],
+    "Mobile": ["mobile","ios","android","app store"],
+    "Content": ["content","copy","articles","photography"]
+  };
+  var KEY_TERMS = ["launch","deadline","budget","customer","client","revenue","decision","agreed","approved",
+    "priority","risk","target","plan","release","marketing","product","team","delivery","quality","sales",
+    "growth","cost","timeline","milestone","feedback","campaign","onboarding","support","feature","design",
+    "testing","price","market","users","complete","improved","percent","goal","ship","sprint","content"];
+
+  function scoreSentence(s, index, total){
+    var lower = s.text.toLowerCase(), score = 0;
+    KEY_TERMS.forEach(function(t){ if (lower.indexOf(t) !== -1) score += 2; });
+    if (/\d/.test(s.text)) score += 2;
+    if (s.text.length >= 60 && s.text.length <= 190) score += 2;
+    if (s.text.length > 240) score -= 3;
+    if (index < 3) score += 2;
+    if (index >= total - 2) score += 1;
+    if (/\?$/.test(s.text)) score -= 6;
+    if (/^(thanks|thank you|welcome|hi|hello|great|perfect|agreed\.|okay)/i.test(s.text)) score -= 5;
+    if (/\bwill\b/.test(lower)) score -= 1;
+    return score;
+  }
+
+  var DECISION_PATTERNS = [
+    /\bwe (?:have )?decided\b/i, /\bdecision (?:is|was)\b/i, /\bwe agreed\b/i,
+    /\bteam approved\b/i, /\bboard approved\b/i, /\bapproved the\b/i,
+    /\bwe (?:have )?confirmed\b/i, /\bfinal decision\b/i, /\bwe will go with\b/i,
+    /\bagreed to\b/i, /\bdecided to\b/i, /\bsigned off\b/i, /\bthe plan is to\b/i
+  ];
+  var DEADLINE_RE = /\b(?:by|before|due(?:\s+on)?|deadline(?:\s+is)?)\s+(end of (?:the )?day(?:\s+today|\s+tomorrow)?|EOD|tomorrow|today|next\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|week|month)|monday|tuesday|wednesday|thursday|friday|saturday|sunday|(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2}(?:st|nd|rd|th)?|\d{1,2}(?:st|nd|rd|th)?\s+(?:january|february|march|april|may|june|july|august|september|october|november|december)|\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?)/i;
+  var PRONOUNS = {we:1,i:1,it:1,they:1,this:1,that:1,the:1,our:1,everyone:1,team:1};
+
+  function cleanTask(raw){
+    var t = raw.replace(/\s+/g," ").trim();
+    t = t.replace(DEADLINE_RE, "").replace(/\s+,/g,",").replace(/\s+(?:and|so|because)\s*$/i,"");
+    t = t.replace(/[.\s]+$/,"").replace(/^(?:to|please)\s+/i,"");
+    return capitalize(t.trim());
+  }
+  function priorityOf(text){
+    if (/\b(urgent|asap|critical|blocker|high priority|immediately)\b/i.test(text)) return "High";
+    if (/\b(low priority|when possible|nice to have|eventually)\b/i.test(text)) return "Low";
+    return "Medium";
+  }
+
+  function extractActions(sentences, speakers){
+    var firstNames = {};
+    speakers.forEach(function(sp){ firstNames[sp.split(/\s+/)[0].toLowerCase()] = sp; });
+    var actions = [], seenKeys = {};
+
+    function add(owner, rawTask, sentenceText){
+      var task = cleanTask(rawTask);
+      if (!task || task.length < 10) return;
+      var key = task.toLowerCase().slice(0, 42);
+      if (seenKeys[key]) return;
+      seenKeys[key] = 1;
+      var dl = sentenceText.match(DEADLINE_RE);
+      actions.push({
+        task: task,
+        owner: owner || "Unassigned",
+        deadline: dl ? capitalize(dl[1].replace(/\s+/g," ")) : null,
+        priority: priorityOf(sentenceText)
+      });
+    }
+
+    sentences.forEach(function(s){
+      var text = s.text, m;
+      // "Action item: Priya to send ..."
+      m = text.match(/action(?:\s+item)?\s*[:\-]\s*(.+)/i);
+      if (m){
+        var inner = m[1].match(/^([A-Z][a-z]+)\s+(?:to|will)\s+(.+)$/);
+        if (inner && firstNames[inner[1].toLowerCase()]) add(firstNames[inner[1].toLowerCase()], inner[2], text);
+        else add(s.speaker, m[1], text);
+        return;
+      }
+      // "James, please run the load test ..."
+      m = text.match(/^([A-Z][a-z]+),?\s+please\s+(.+)$/);
+      if (m && firstNames[m[1].toLowerCase()]){ add(firstNames[m[1].toLowerCase()], m[2], text); return; }
+      // "James will finish ..." / "Maria will send ..."
+      m = text.match(/\b([A-Z][a-z]+)\s+will\s+(.+)$/);
+      if (m && !PRONOUNS[m[1].toLowerCase()] && firstNames[m[1].toLowerCase()]){
+        add(firstNames[m[1].toLowerCase()], m[2], text); return;
+      }
+      // "I will draft ..." spoken by someone
+      m = text.match(/\bI will\s+(.+)$/);
+      if (m && s.speaker){ add(s.speaker, m[1], text); return; }
+      // "David to deliver ..." / "Ken should write ..."
+      m = text.match(/\b([A-Z][a-z]+)\s+(?:needs to|has to|should|is responsible for)\s+(.+)$/);
+      if (m && firstNames[m[1].toLowerCase()]){ add(firstNames[m[1].toLowerCase()], m[2], text); return; }
+    });
+    return actions;
+  }
+
+  function buildNotes(text){
+    var parsed = parseTranscript(text);
+    var sentences = parsed.sentences;
+    var scored = sentences.map(function(s, i){
+      return {text: s.text, speaker: s.speaker, index: i, score: scoreSentence(s, i, sentences.length)};
+    });
+    var byScore = scored.slice().sort(function(a,b){ return b.score - a.score; });
+
+    var decisions = [], decisionIdx = {};
+    sentences.forEach(function(s, i){
+      for (var k = 0; k < DECISION_PATTERNS.length; k++){
+        if (DECISION_PATTERNS[k].test(s.text)){
+          if (!decisionIdx[i]){ decisionIdx[i] = 1; decisions.push(s.text); }
+          break;
+        }
+      }
+    });
+
+    var actions = extractActions(sentences, parsed.speakers);
+
+    var summaryCount = summaryLength === "brief" ? 2 : summaryLength === "detailed" ? 5 : 3;
+    var summaryPicks = byScore.filter(function(s){
+      return !/\?$/.test(s.text) && s.score > 0;
+    }).slice(0, summaryCount).sort(function(a,b){ return a.index - b.index; });
+    var summary = summaryPicks.map(function(s){ return s.text; }).join(" ");
+    if (!summary && sentences.length) summary = sentences.slice(0,2).map(function(s){ return s.text; }).join(" ");
+
+    var summaryIdx = {};
+    summaryPicks.forEach(function(s){ summaryIdx[s.index] = 1; });
+    var highlights = byScore.filter(function(s){
+      return !summaryIdx[s.index] && !decisionIdx[s.index] && !/\?$/.test(s.text) &&
+        !/\bwill\b/i.test(s.text) && !/\bnext meeting\b/i.test(s.text) && s.score >= 4;
+    }).slice(0, 5).sort(function(a,b){ return a.index - b.index; })
+      .map(function(s){ return s.text; });
+
+    var glance = byScore.filter(function(s){ return !/\?$/.test(s.text) && s.score > 2; })
+      .slice(0, 3).map(function(s){ return s.text; });
+
+    var risks = sentences.filter(function(s){
+      return /\?$/.test(s.text) || /\b(risk|concern|blocked|blocker|delay|issue|challenge|pending|waiting on|problem)\b/i.test(s.text);
+    }).map(function(s){ return s.text; }).filter(function(t, i, arr){ return arr.indexOf(t) === i; }).slice(0, 4);
+
+    var nextMeeting = null;
+    for (var i = 0; i < sentences.length; i++){
+      if (/\b(next meeting|follow[- ]?up meeting|reconvene|meet again)\b/i.test(sentences[i].text)){
+        nextMeeting = sentences[i].text; break;
+      }
+    }
+
+    var lowerAll = text.toLowerCase(), topics = [];
+    Object.keys(TOPIC_WORDS).forEach(function(topic){
+      var hits = 0;
+      TOPIC_WORDS[topic].forEach(function(w){
+        var idx = 0;
+        while ((idx = lowerAll.indexOf(w, idx)) !== -1){ hits++; idx += w.length; }
+      });
+      if (hits >= 2) topics.push({topic: topic, hits: hits});
+    });
+    topics.sort(function(a,b){ return b.hits - a.hits; });
+    topics = topics.slice(0, 5).map(function(t){ return t.topic; });
+
+    var words = text.trim().split(/\s+/).filter(Boolean).length;
+    var withDeadline = actions.filter(function(a){ return a.deadline; }).length;
+    var coverage = actions.length ? Math.round((withDeadline / actions.length) * 100) : 0;
+    var readMins = Math.max(1, Math.round(words / 150));
+    var notesWords = (summary + " " + decisions.join(" ") + " " +
+      actions.map(function(a){ return a.task; }).join(" ")).split(/\s+/).length;
+    var savedMins = Math.max(0, Math.round((words - notesWords) / 150));
+
+    return {
+      title: titleEl.value.trim() || "Meeting Notes",
+      date: dateEl.value,
+      speakers: parsed.speakers,
+      summary: summary, glance: glance, decisions: decisions,
+      actions: actions, highlights: highlights, risks: risks,
+      nextMeeting: nextMeeting, topics: topics,
+      words: words, readMins: readMins, savedMins: savedMins, coverage: coverage
+    };
+  }
+
+  /* ---------------- Rendering ---------------- */
+  var ICONS = {
+    summary: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
+    decision: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>',
+    action: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
+    highlight: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.4 1 2.3h6c0-.9.4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg>',
+    risk: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+    calendar: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>'
+  };
+
+  function sectionHead(iconClass, icon, title, count){
+    return '<div class="section-head"><span class="sicon ' + iconClass + '">' + icon + '</span>' +
+      '<h5>' + title + '</h5>' +
+      (count != null ? '<span class="count">' + count + '</span>' : '') + '</div>';
+  }
+  function formatDate(iso){
+    if (!iso) return "";
+    var d = new Date(iso + "T00:00:00");
+    if (isNaN(d)) return iso;
+    return d.toLocaleDateString("en-GB", {weekday:"long", day:"numeric", month:"long", year:"numeric"});
+  }
+
+  function renderNotes(n){
+    currentNotes = n;
+    var html = "";
+    html += '<div class="notes-title"><h4>' + esc(n.title) + '</h4><p>' +
+      esc(formatDate(n.date)) +
+      (n.speakers.length ? (n.date ? " · " : "") + n.speakers.length + " participants: " + esc(n.speakers.join(", ")) : "") +
+      '</p></div>';
+
+    if (n.topics.length){
+      html += '<div class="topic-tags">' + n.topics.map(function(t){
+        return '<span class="tag">' + esc(t) + '</span>';
+      }).join("") + '</div>';
+    }
+
+    html += '<div class="insight-strip">' +
+      '<div class="insight"><b>' + n.decisions.length + '</b><span>Decisions</span></div>' +
+      '<div class="insight"><b>' + n.actions.length + '</b><span>Action items</span></div>' +
+      '<div class="insight"><b>' + n.speakers.length + '</b><span>Participants</span></div>' +
+      '<div class="insight"><b>~' + n.savedMins + ' min</b><span>Reading saved</span></div>' +
+      (n.actions.length ?
+        '<div class="coverage"><div class="cov-top"><span>Action items with a clear deadline</span><b>' +
+        n.coverage + '%</b></div><div class="cov-bar"><div class="cov-fill" style="width:' +
+        n.coverage + '%"></div></div></div>' : '') +
+      '</div>';
+
+    // Summary
+    html += '<div class="section">' + sectionHead("teal", ICONS.summary, "Executive Summary") +
+      '<p class="summary-text">' + esc(n.summary) + '</p></div>';
+
+    // Decisions
+    html += '<div class="section">' + sectionHead("teal", ICONS.decision, "Key Decisions", n.decisions.length);
+    if (n.decisions.length){
+      html += '<ol class="decision-list">' + n.decisions.map(function(d, i){
+        return '<li><span class="dnum">' + (i+1) + '</span><span>' + esc(d) + '</span></li>';
+      }).join("") + '</ol>';
+    } else {
+      html += '<p class="empty-note">No explicit decisions were detected. Try adding lines like "We decided to..." or "We agreed to..." in the transcript.</p>';
+    }
+    html += '</div>';
+
+    // Actions
+    html += '<div class="section">' + sectionHead("navy", ICONS.action, "Action Items", n.actions.length);
+    if (n.actions.length){
+      html += '<div class="action-table"><div class="action-head"><span>Task</span><span>Owner</span><span>Deadline</span><span>Priority</span></div>';
+      html += n.actions.map(function(a, i){
+        return '<div class="action-row">' +
+          '<div class="action-task"><span class="anum">' + String(i+1).padStart(2,"0") + '</span><span>' + esc(a.task) + '</span></div>' +
+          '<div class="owner-cell"><span class="avatar" style="background:' + colorFor(a.owner) + '">' + esc(initials(a.owner)) + '</span><span>' + esc(a.owner) + '</span></div>' +
+          (a.deadline
+            ? '<div class="deadline-cell">' + ICONS.calendar + esc(a.deadline) + '</div>'
+            : '<div class="deadline-cell none">Not set</div>') +
+          '<span class="prio ' + a.priority.toLowerCase() + '">' + a.priority + '</span>' +
+          '</div>';
+      }).join("");
+      html += '</div>';
+    } else {
+      html += '<p class="empty-note">No action items were detected. Lines like "James will finish the report by Friday" are picked up automatically.</p>';
+    }
+    html += '</div>';
+
+    // Highlights
+    if (n.highlights.length){
+      html += '<div class="section">' + sectionHead("navy", ICONS.highlight, "Discussion Highlights") +
+        '<ul class="plain-list">' + n.highlights.map(function(h){
+          return '<li><span>' + esc(h) + '</span></li>';
+        }).join("") + '</ul></div>';
+    }
+
+    // Risks / open questions
+    if (n.risks.length){
+      html += '<div class="section">' + sectionHead("amber", ICONS.risk, "Open Questions & Risks", n.risks.length) +
+        '<ul class="plain-list risk-list">' + n.risks.map(function(r){
+          return '<li><span>' + esc(r) + '</span></li>';
+        }).join("") + '</ul></div>';
+    }
+
+    // Next meeting
+    if (n.nextMeeting){
+      html += '<div class="section"><div class="next-meeting">' + ICONS.calendar +
+        '<span><strong>Next meeting:</strong> ' + esc(n.nextMeeting) + '</span></div></div>';
+    }
+
+    outputBody.innerHTML = html;
+    copyBtn.disabled = false;
+    downloadBtn.disabled = false;
+  }
+
+  function renderEmpty(){
+    currentNotes = null;
+    copyBtn.disabled = true;
+    downloadBtn.disabled = true;
+    outputBody.innerHTML =
+      '<div class="empty-state"><div class="eicon">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8M16 17H8M10 9H8"/></svg></div>' +
+      '<h4>Your notes will appear here</h4>' +
+      '<p>Paste a transcript on the left, or load a sample meeting, then press Generate Notes.</p></div>';
+  }
+
+  function renderProcessing(done){
+    var steps = ["Reading the transcript","Writing the summary","Extracting key decisions","Assigning owners and deadlines"];
+    outputBody.innerHTML = '<div class="processing"><h4>Generating your notes...</h4><div class="proc-steps">' +
+      steps.map(function(s){
+        return '<div class="proc-step"><span class="pdot">' + ICONS.check + '</span><span>' + s + '</span></div>';
+      }).join("") + '</div></div>';
+    var els = outputBody.querySelectorAll(".proc-step");
+    var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced){ done(); return; }
+    var i = 0;
+    (function next(){
+      if (i > 0){ els[i-1].classList.remove("doing"); els[i-1].classList.add("done"); }
+      if (i >= els.length){ setTimeout(done, 120); return; }
+      els[i].classList.add("doing");
+      i++;
+      setTimeout(next, 260);
+    })();
+  }
+
+  /* ---------------- Markdown export ---------------- */
+  function notesToMarkdown(n){
+    var lines = [];
+    lines.push("# " + n.title);
+    var meta = [];
+    if (n.date) meta.push(formatDate(n.date));
+    if (n.speakers.length) meta.push("Participants: " + n.speakers.join(", "));
+    if (meta.length) lines.push("", meta.join(" | "));
+    if (n.topics.length) lines.push("", "Topics: " + n.topics.join(", "));
+    lines.push("", "## Executive Summary", "", n.summary);
+    lines.push("", "## Key Decisions", "");
+    if (n.decisions.length) n.decisions.forEach(function(d, i){ lines.push((i+1) + ". " + d); });
+    else lines.push("No explicit decisions recorded.");
+    lines.push("", "## Action Items", "");
+    if (n.actions.length){
+      lines.push("| # | Task | Owner | Deadline | Priority |", "|---|------|-------|----------|----------|");
+      n.actions.forEach(function(a, i){
+        lines.push("| " + (i+1) + " | " + a.task.replace(/\|/g,"/") + " | " + a.owner +
+          " | " + (a.deadline || "Not set") + " | " + a.priority + " |");
+      });
+    } else lines.push("No action items recorded.");
+    if (n.highlights.length){
+      lines.push("", "## Discussion Highlights", "");
+      n.highlights.forEach(function(h){ lines.push("- " + h); });
+    }
+    if (n.risks.length){
+      lines.push("", "## Open Questions & Risks", "");
+      n.risks.forEach(function(r){ lines.push("- " + r); });
+    }
+    if (n.nextMeeting) lines.push("", "## Next Meeting", "", n.nextMeeting);
+    lines.push("", "---", "Generated with AI Meeting Notes Maker by Muhammad Zahid Iqbal");
+    return lines.join("\n");
+  }
+
+  /* ---------------- Interactions ---------------- */
+  function showToast(msg){
+    $("toastText").textContent = msg;
+    var toast = $("toast");
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toast.classList.remove("show"); }, 2600);
+  }
+
+  function updateMeta(){
+    var text = transcriptEl.value;
+    var words = text.trim() ? text.trim().split(/\s+/).length : 0;
+    var parsed = parseTranscript(text);
+    $("wordCount").textContent = words;
+    $("speakerCount").textContent = parsed.speakers.length;
+    $("readTime").textContent = Math.max(0, Math.round(words / 150)) + " min";
+    $("speakerChips").innerHTML = parsed.speakers.map(function(sp){
+      return '<span class="speaker-chip"><span class="avatar" style="background:' + colorFor(sp) +
+        '">' + esc(initials(sp)) + '</span>' + esc(sp) + '</span>';
+    }).join("");
+  }
+
+  function generate(animate){
+    var text = transcriptEl.value.trim();
+    var words = text ? text.split(/\s+/).length : 0;
+    if (words < 25){
+      errorMsg.textContent = "Please paste a longer transcript (at least a few sentences), or load one of the sample meetings above.";
+      errorMsg.classList.add("show");
+      transcriptEl.focus();
+      return;
+    }
+    errorMsg.classList.remove("show");
+    var notes = buildNotes(text);
+    if (animate){
+      generateBtn.disabled = true;
+      renderProcessing(function(){
+        renderNotes(notes);
+        generateBtn.disabled = false;
+        if (window.innerWidth <= 980){
+          $("outputPanel").scrollIntoView({behavior:"smooth", block:"start"});
+        }
+      });
+    } else {
+      renderNotes(notes);
+    }
+  }
+
+  generateBtn.addEventListener("click", function(){ generate(true); });
+
+  $("clearBtn").addEventListener("click", function(){
+    transcriptEl.value = "";
+    titleEl.value = "";
+    document.querySelectorAll("[data-sample]").forEach(function(b){ b.classList.remove("active"); });
+    errorMsg.classList.remove("show");
+    updateMeta();
+    renderEmpty();
+    transcriptEl.focus();
+  });
+
+  document.querySelectorAll("[data-sample]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var sample = SAMPLES[btn.getAttribute("data-sample")];
+      if (!sample) return;
+      document.querySelectorAll("[data-sample]").forEach(function(b){ b.classList.remove("active"); });
+      btn.classList.add("active");
+      titleEl.value = sample.title;
+      transcriptEl.value = sample.text;
+      errorMsg.classList.remove("show");
+      updateMeta();
+      generate(true);
+    });
+  });
+
+  document.querySelectorAll("[data-length]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      document.querySelectorAll("[data-length]").forEach(function(b){ b.classList.remove("active"); });
+      btn.classList.add("active");
+      summaryLength = btn.getAttribute("data-length");
+      if (currentNotes) generate(false);
+    });
+  });
+
+  transcriptEl.addEventListener("input", function(){
+    document.querySelectorAll("[data-sample]").forEach(function(b){ b.classList.remove("active"); });
+    updateMeta();
+  });
+  titleEl.addEventListener("input", function(){ if (currentNotes) generate(false); });
+  dateEl.addEventListener("change", function(){ if (currentNotes) generate(false); });
+
+  copyBtn.addEventListener("click", function(){
+    if (!currentNotes) return;
+    var md = notesToMarkdown(currentNotes);
+    function done(){
+      var label = copyBtn.querySelector("span");
+      copyBtn.classList.add("copied");
+      label.textContent = "Copied";
+      showToast("Meeting notes copied to clipboard");
+      setTimeout(function(){ copyBtn.classList.remove("copied"); label.textContent = "Copy notes"; }, 2200);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(md).then(done, function(){ fallbackCopy(md); done(); });
+    } else { fallbackCopy(md); done(); }
+  });
+  function fallbackCopy(text){
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch(e){}
+    document.body.removeChild(ta);
+  }
+
+  downloadBtn.addEventListener("click", function(){
+    if (!currentNotes) return;
+    var md = notesToMarkdown(currentNotes);
+    var slug = currentNotes.title.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || "meeting-notes";
+    var blob = new Blob([md], {type:"text/markdown;charset=utf-8"});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = slug + "-notes.md";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 800);
+    showToast("Notes downloaded as Markdown");
+  });
+
+  /* ---------------- Init: sample loaded and notes ready ---------------- */
+  var today = new Date();
+  dateEl.value = today.getFullYear() + "-" +
+    String(today.getMonth()+1).padStart(2,"0") + "-" +
+    String(today.getDate()).padStart(2,"0");
+  transcriptEl.value = SAMPLES.launch.text;
+  updateMeta();
+  generate(false);
+})();
+</script>
+</body>
+</html>
